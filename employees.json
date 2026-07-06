@@ -1,0 +1,23 @@
+[
+    {
+        "id": 123,
+        "name": "hamna",
+        "role": "accountant",
+        "salary": 40000.0,
+        "department": "accounts"
+    },
+    {
+        "id": 124,
+        "name": "laiba",
+        "role": "HR",
+        "salary": 35000.0,
+        "department": "hR"
+    },
+    {
+        "id": 125,
+        "name": "tayyab",
+        "role": "IT",
+        "salary": 50000.0,
+        "department": "IT"
+    }
+]
