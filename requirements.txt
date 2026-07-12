@@ -1,0 +1,7 @@
+"""
+requirements.txt
+
+Dependencies for the Employee Management System with SQL support.
+"""
+
+mysql-connector-python==8.2.0
