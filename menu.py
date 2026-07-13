@@ -39,15 +39,17 @@ class Menu:
             "5": self._search_employee,
             "6": self._department_analysis,
             "7": self._sort_employees,
-            "8": self._top_highest_paid,
+            "8": self._view_departments,
+            "9": self._top_highest_paid,
+            "10": self._exit_app,
         }
 
         while True:
             self._display_menu()
             choice = input("Enter your choice: ").strip()
 
-            if choice == "9":
-                print("Goodbye!")
+            if choice == "10":
+                self._exit_app()
                 break
 
             action = actions.get(choice)
@@ -85,8 +87,9 @@ class Menu:
         print("5. Search Employee")
         print("6. Department Analysis")
         print("7. Sort Employees")
-        print("8. Top 3 Highest Paid")
-        print("9. Exit")
+        print("8. View Departments")
+        print("9. Top 3 Highest Paid")
+        print("10. Exit")
         utils.print_divider()
 
     # ------------------------------------------------------------------
@@ -161,6 +164,15 @@ class Menu:
         analysis = Analysis(self._manager.get_all_employees())
         print(analysis.generate_report_text())
 
+    def _view_departments(self) -> None:
+        print("\n-- Departments --")
+        departments = self._manager.get_all_departments()
+        if not departments:
+            print("No departments found.")
+            return
+        for department in departments:
+            print(f"- {department}")
+
     def _sort_employees(self) -> None:
         print("\n-- Sort Employees by Salary --")
         print("1. Ascending")
@@ -175,3 +187,7 @@ class Menu:
         print("\n-- Top 3 Highest Paid Employees --")
         for employee in self._manager.top_n_highest_paid(3):
             print(employee)
+
+    @staticmethod
+    def _exit_app() -> None:
+        print("Goodbye!")

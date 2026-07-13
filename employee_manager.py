@@ -76,6 +76,23 @@ class EmployeeManager:
         """
         return list(self._employees)
 
+    def get_all_departments(self) -> List[str]:
+        """
+        Return all unique department names from the active storage backend.
+
+        Returns:
+            A sorted list of department names.
+        """
+        if hasattr(self._storage, "get_all_departments"):
+            return self._storage.get_all_departments()
+
+        departments = {
+            employee.department.strip()
+            for employee in self._employees
+            if employee.department and employee.department.strip()
+        }
+        return sorted(departments)
+
     def update_employee(
         self,
         id: int,
@@ -178,16 +195,18 @@ class EmployeeManager:
 
     def sort_by_salary(self, ascending: bool = True) -> List[Employee]:
         """
-        Return employees sorted by salary.
+        Return employees sorted by salary using the storage backend.
 
         Args:
             ascending: If True, sort lowest-to-highest; otherwise
                 highest-to-lowest.
 
         Returns:
-            A new sorted list of Employee objects (internal order is
-            left untouched).
+            A sorted list of Employee objects.
         """
+        if hasattr(self._storage, "load_sorted_by_salary"):
+            return self._storage.load_sorted_by_salary(ascending=ascending)
+
         return sorted(self._employees, key=lambda emp: emp.salary, reverse=not ascending)
 
     def top_n_highest_paid(self, n: int = 3) -> List[Employee]:

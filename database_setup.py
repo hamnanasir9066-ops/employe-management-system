@@ -35,26 +35,71 @@ def create_database():
 
 
 def create_tables():
-    """Create the employees table."""
+    """Create the departments and employees tables for MySQL."""
     try:
         connection = mysql.connector.connect(**DB_CONFIG)
         cursor = connection.cursor()
 
-        create_table_query = """
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS departments (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(100) NOT NULL UNIQUE,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+        """)
+
+        cursor.execute("""
         CREATE TABLE IF NOT EXISTS employees (
             id INT AUTO_INCREMENT PRIMARY KEY,
             name VARCHAR(255) NOT NULL,
             role VARCHAR(100) NOT NULL,
             salary DECIMAL(10, 2) NOT NULL,
             department VARCHAR(100) NOT NULL,
+            department_id INT NULL,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
         )
-        """
+        """)
 
-        cursor.execute(create_table_query)
+        try:
+            cursor.execute("ALTER TABLE employees ADD COLUMN department_id INT NULL")
+        except Error as e:
+            if "Duplicate column name" not in str(e):
+                raise
+
+        try:
+            cursor.execute("ALTER TABLE employees ADD INDEX idx_department_id (department_id)")
+        except Error as e:
+            if "Duplicate key name" not in str(e) and "already exists" not in str(e):
+                raise
+
+        cursor.execute("""
+        INSERT IGNORE INTO departments (name)
+        SELECT DISTINCT department
+        FROM employees
+        WHERE department IS NOT NULL AND TRIM(department) <> ''
+        """)
+
+        cursor.execute("""
+        UPDATE employees e
+        JOIN departments d ON LOWER(TRIM(e.department)) = LOWER(TRIM(d.name))
+        SET e.department_id = d.id
+        WHERE e.department_id IS NULL OR e.department_id <> d.id
+        """)
+
+        try:
+            cursor.execute("""
+            ALTER TABLE employees
+            ADD CONSTRAINT fk_employees_department
+            FOREIGN KEY (department_id) REFERENCES departments(id)
+            """)
+        except Error as e:
+            if "already exists" not in str(e) and "Duplicate key" not in str(e) and "foreign key" not in str(e).lower():
+                raise
+
         connection.commit()
-        print("✓ Table 'employees' created/verified")
+        print("✓ Table 'departments' created/verified")
+        print("✓ Department support added to 'employees'")
 
         cursor.close()
         connection.close()
