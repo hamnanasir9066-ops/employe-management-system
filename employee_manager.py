@@ -219,6 +219,9 @@ class EmployeeManager:
         Returns:
             A list of up to n Employee objects, highest salary first.
         """
+        if hasattr(self._storage, "load_top_n_highest_paid"):
+            return self._storage.load_top_n_highest_paid(n)
+
         return self.sort_by_salary(ascending=False)[:n]
 
     # ------------------------------------------------------------------

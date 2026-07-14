@@ -177,8 +177,15 @@ class SQLStorage:
             cursor = connection.cursor()
 
             permitted_columns = {"id", "name", "role", "salary", "department"}
-            order_column = order_by if order_by in permitted_columns else "id"
-            query = f"SELECT id, name, role, salary, department FROM employees ORDER BY {order_column}"
+            order_clause = "id"
+            parts = order_by.strip().split()
+
+            if len(parts) == 1 and parts[0] in permitted_columns:
+                order_clause = parts[0]
+            elif len(parts) == 2 and parts[0] in permitted_columns and parts[1].upper() in {"ASC", "DESC"}:
+                order_clause = f"{parts[0]} {parts[1].upper()}"
+
+            query = f"SELECT id, name, role, salary, department FROM employees ORDER BY {order_clause}"
             cursor.execute(query)
             rows = cursor.fetchall()
 
@@ -205,6 +212,43 @@ class SQLStorage:
         """Load employees from MySQL sorted by salary using ORDER BY."""
         direction = "ASC" if ascending else "DESC"
         return self._load_employees(order_by=f"salary {direction}")
+
+    def load_top_n_highest_paid(self, n: int = 3) -> List[Employee]:
+        """Load the top N highest-paid employees from MySQL."""
+        employees: List[Employee] = []
+        if n <= 0:
+            return employees
+
+        try:
+            connection = self._get_connection()
+            cursor = connection.cursor()
+            cursor.execute(
+                "SELECT id, name, role, salary, department "
+                "FROM employees "
+                "ORDER BY salary DESC "
+                "LIMIT %s",
+                (n,),
+            )
+            rows = cursor.fetchall()
+
+            for row in rows:
+                employee = Employee(
+                    id=row[0],
+                    name=row[1],
+                    role=row[2],
+                    salary=row[3],
+                    department=row[4],
+                )
+                employees.append(employee)
+
+        except Error as e:
+            print(f"Error loading top {n} employees: {e}")
+        finally:
+            if connection.is_connected():
+                cursor.close()
+                connection.close()
+
+        return employees
 
     def save(self, employees: List[Employee]) -> None:
         """
